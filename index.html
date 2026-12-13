@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F2A44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Challenges">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Challenge tracker</title>
+<style>
+:root{
+  --bg:#EEF0F4; --surface:#FFFFFF; --ink:#1F2A44; --muted:#5E6782; --line:#D5D9E3;
+  --done:#E8A317; --done-ink:#1F2A44; --empty:#E3E6EE; --past:#C3C8D6; --focus:#2F5BD3; --danger:#B0304F;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141A2A; --surface:#1D2438; --ink:#E9ECF4; --muted:#A3AAC0; --line:#323B55;
+    --done:#F2B53A; --done-ink:#141A2A; --empty:#272F47; --past:#3A4360; --focus:#8FB0FF; --danger:#F07A96;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI Variable","Segoe UI",system-ui,sans-serif;line-height:1.45}
+#app{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom))}
+.backup{margin-top:36px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+.backup p{flex-basis:100%;font-size:.88rem}
+h1{font-size:2rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:32px 0 12px}
+p{margin:0}
+.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.banner{background:var(--surface);border-left:4px solid var(--danger);padding:12px 14px;margin:0 0 20px;border-radius:6px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.row{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer}
+.row strong{display:block;font-size:1.08rem}
+.bar{height:6px;background:var(--empty);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--done)}
+.empty{margin-top:20px;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:.92rem;color:var(--muted)}
+input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.primary{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:12px;font-weight:600;cursor:pointer}
+.link{background:none;border:0;padding:0;color:var(--muted);cursor:pointer;text-decoration:underline;margin-bottom:18px}
+.stats{display:flex;gap:28px;margin:22px 0 24px}
+.stats b{display:block;font-size:1.5rem;line-height:1.1}
+.stats small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{aspect-ratio:1;border-radius:50%;border:2px solid transparent;background:var(--empty);font-size:.85rem;font-weight:600;cursor:pointer;padding:0}
+.day.past{background:var(--past)}
+.day.done{background:var(--done);color:var(--done-ink)}
+.day.today{border-color:var(--ink);animation:pulse 1.4s ease-out 1}
+.day:disabled{cursor:default;opacity:.55}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--done)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){.day.today{animation:none}}
+.hint{margin-top:14px;font-size:.9rem}
+.cheer{margin-top:18px;padding:14px;background:var(--surface);border-left:4px solid var(--done);border-radius:6px}
+.delete{margin-top:36px;background:none;border:1px solid var(--line);color:var(--danger);border-radius:8px;padding:10px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading your challenges…</p></main>
+<script>
+const KEY = 'challenges-v1';
+let challenges = [];
+let view = 'list';
+let canSave = true;
+let notice = '';
+let confirmDelete = false;
+const app = document.getElementById('app');
+
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => fmt(new Date());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const diff = (a,b) => Math.round((parse(b)-parse(a))/86400000);
+const dateOf = (start,i) => { const d = parse(start); d.setDate(d.getDate()+i); return d; };
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural = (n,w) => n+' '+w+(n===1?'':'s');
+
+function stats(c){
+  const t = diff(c.start, today());
+  const set = new Set(c.done);
+  let streak = 0;
+  let i = Math.min(t, c.days-1);
+  if (i >= 0 && !set.has(i)) i--;
+  while (i >= 0 && set.has(i)) { streak++; i--; }
+  const left = t < 0 ? c.days : Math.max(0, c.days-(t+1));
+  return { t, done: set.size, streak, left };
+}
+
+function status(c, s){
+  if (s.t < 0) return 'Starts in '+plural(-s.t,'day');
+  if (s.t >= c.days) return s.done === c.days ? 'Completed' : 'Ended';
+  return 'Day '+(s.t+1)+' of '+c.days;
+}
+
+function renderList(){
+  const rows = challenges.map(c => {
+    const s = stats(c);
+    const pct = Math.round(s.done/c.days*100);
+    return `<button class="row" data-open="${c.id}">
+      <strong>${esc(c.name)}</strong>
+      <span class="muted">${status(c,s)} — ${s.done} of ${c.days} done</span>
+      <div class="bar"><span style="width:${pct}%"></span></div>
+    </button>`;
+  }).join('');
+  return `<h1>Challenges</h1>
+    <p class="muted">Check off each day and keep your streak going.</p>
+    ${challenges.length ? `<div class="list">${rows}</div>` :
+      `<p class="empty">No challenges yet. Add your first one below.</p>`}
+    <h2>New challenge</h2>
+    <form id="new">
+      <label>Name<input name="name" required maxlength="60" placeholder="e.g. Read scripture daily"></label>
+      <div class="two">
+        <label>Length in days<input name="days" type="number" min="1" max="365" value="30" required></label>
+        <label>Start date<input name="start" type="date" value="${today()}" required></label>
+      </div>
+      <button class="primary" type="submit">Add challenge</button>
+    </form>
+    <div class="backup">
+      <p class="muted">Your challenges are stored only on this device. Download a backup now and then so you don't lose them.</p>
+      <button class="ghost" data-export>Download backup</button>
+      <label class="ghost" style="display:inline-block;color:var(--ink)">Restore backup<input type="file" accept="application/json,.json" data-import hidden></label>
+    </div>`;
+}
+
+function renderDetail(c){
+  const s = stats(c);
+  const set = new Set(c.done);
+  const days = Array.from({length:c.days}, (_,i) => {
+    const d = dateOf(c.start,i);
+    const label = d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+    const future = i > s.t;
+    const cls = ['day', set.has(i)?'done':'', i===s.t?'today':'', (!future && !set.has(i) && i!==s.t)?'past':''].join(' ');
+    return `<button class="${cls}" data-day="${i}" aria-pressed="${set.has(i)}" aria-label="Day ${i+1}, ${label}${set.has(i)?', done':''}" title="${label}" ${future?'disabled':''}>${i+1}</button>`;
+  }).join('');
+  const finished = s.done === c.days;
+  return `<button class="link" data-back>All challenges</button>
+    <h1>${esc(c.name)}</h1>
+    <p class="muted">${status(c,s)}</p>
+    <div class="stats">
+      <div><b>${s.done}/${c.days}</b><small>days done</small></div>
+      <div><b>${s.streak}</b><small>day streak</small></div>
+      <div><b>${s.left}</b><small>days left</small></div>
+    </div>
+    <div class="grid">${days}</div>
+    <p class="hint muted">Tap a day to mark it done. Tap again to undo.</p>
+    ${finished ? `<p class="cheer">You finished all ${c.days} days. Well done.</p>` : ''}
+    <button class="delete" data-delete>${confirmDelete ? 'Tap again to delete for good' : 'Delete challenge'}</button>`;
+}
+
+function render(){
+  const c = challenges.find(x => x.id === view);
+  if (!c) view = 'list';
+  app.innerHTML = (notice ? `<p class="banner" role="alert">${notice}</p>` : '') + (c ? renderDetail(c) : renderList());
+}
+
+function save(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(challenges));
+  } catch (e) {
+    notice = 'Your latest change wasn’t saved. Your phone may be low on storage, or private browsing may be on.';
+    render();
+  }
+}
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(challenges, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'challenges-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+app.addEventListener('change', async e => {
+  if (!e.target.matches('[data-import]')) return;
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data.every(c => c && c.id && c.name && c.days && c.start && Array.isArray(c.done))) throw new Error('bad');
+    challenges = data; notice = ''; view = 'list'; save(); render();
+  } catch (err) {
+    notice = 'That file isn’t a challenge backup. Choose a file you saved with Download backup.';
+    render();
+  }
+});
+
+app.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if ('export' in t.dataset) { exportBackup(); return; }
+  if (t.dataset.open) { view = t.dataset.open; confirmDelete = false; render(); window.scrollTo(0,0); return; }
+  if ('back' in t.dataset) { view = 'list'; confirmDelete = false; render(); return; }
+  const c = challenges.find(x => x.id === view);
+  if (!c) return;
+  if (t.dataset.day !== undefined) {
+    const i = Number(t.dataset.day);
+    c.done = c.done.includes(i) ? c.done.filter(x => x !== i) : [...c.done, i];
+    confirmDelete = false; render(); save(); return;
+  }
+  if ('delete' in t.dataset) {
+    if (!confirmDelete) { confirmDelete = true; render(); return; }
+    challenges = challenges.filter(x => x.id !== c.id);
+    view = 'list'; confirmDelete = false; render(); save();
+  }
+});
+
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get('name')).trim();
+  const days = Math.min(365, Math.max(1, parseInt(f.get('days'),10) || 30));
+  const start = String(f.get('start')) || today();
+  if (!name) return;
+  const c = { id: 'c'+Date.now(), name, days, start, done: [] };
+  challenges.push(c);
+  view = c.id; render(); save();
+});
+
+(function load(){
+  try {
+    const parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (Array.isArray(parsed)) challenges = parsed;
+  } catch (e) {
+    notice = 'Your saved challenges couldn’t be read. Restore a backup to get them back.';
+  }
+  render();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

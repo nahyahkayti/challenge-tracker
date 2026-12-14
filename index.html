@@ -11,31 +11,38 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<title>Challenge tracker</title>
+<title>Challenge and meal tracker</title>
 <style>
 :root{
   --bg:#EEF0F4; --surface:#FFFFFF; --ink:#1F2A44; --muted:#5E6782; --line:#D5D9E3;
   --done:#E8A317; --done-ink:#1F2A44; --empty:#E3E6EE; --past:#C3C8D6; --focus:#2F5BD3; --danger:#B0304F;
+  --k:#C2413B; --mx:#2E8A57; --med:#2F6FB3; --am:#A0612A;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#141A2A; --surface:#1D2438; --ink:#E9ECF4; --muted:#A3AAC0; --line:#323B55;
     --done:#F2B53A; --done-ink:#141A2A; --empty:#272F47; --past:#3A4360; --focus:#8FB0FF; --danger:#F07A96;
+    --k:#F07A70; --mx:#5CC88C; --med:#7FAEEB; --am:#E0A066;
     color-scheme:dark;
   }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI Variable","Segoe UI",system-ui,sans-serif;line-height:1.45}
-#app{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom))}
 .backup{margin-top:36px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;color:var(--ink)}
 .backup p{flex-basis:100%;font-size:.88rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.actions .primary{padding:10px 16px}
+.help{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--done);border-radius:8px;padding:12px 14px;font-size:.95rem}
+.help ol{margin:6px 0 0;padding-left:20px}
+.toast{background:var(--surface);border-left:4px solid var(--done);padding:12px 14px;margin:0 0 20px;border-radius:6px}
 h1{font-size:2rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
 h2{font-size:1.05rem;margin:32px 0 12px}
 p{margin:0}
 .muted{color:var(--muted)}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .banner{background:var(--surface);border-left:4px solid var(--danger);padding:12px 14px;margin:0 0 20px;border-radius:6px}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:20px}
@@ -44,7 +51,7 @@ button,input{font:inherit;color:inherit}
 .bar{height:6px;background:var(--empty);border-radius:3px;margin-top:10px;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--done)}
 .empty{margin-top:20px;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
-form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+form,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:.92rem;color:var(--muted)}
 input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -64,17 +71,76 @@ input{background:var(--bg);border:1px solid var(--line);border-radius:8px;paddin
 .hint{margin-top:14px;font-size:.9rem}
 .cheer{margin-top:18px;padding:14px;background:var(--surface);border-left:4px solid var(--done);border-radius:6px}
 .delete{margin-top:36px;background:none;border:1px solid var(--line);color:var(--danger);border-radius:8px;padding:10px 14px;cursor:pointer}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:24px;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:5}
+.tabs button{flex:1;border:0;background:none;padding:10px 4px;border-radius:9px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+
+/* Meals */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:18px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 4px;font-weight:600;cursor:pointer;position:relative}
+.chip.today::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.chip[aria-pressed="true"]{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.total{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.big{font-size:1rem;color:var(--muted)}
+.big b{font-size:2rem;letter-spacing:-.01em;color:var(--ink);margin-right:4px}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.macros b{display:block;font-size:1.15rem}
+.macros small{color:var(--muted);font-size:.82rem}
+.meals{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.meal{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.slot{font-size:.85rem;color:var(--muted);font-weight:600}
+.mealname{display:block;background:none;border:0;padding:2px 0;text-align:left;font-size:1.12rem;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;color:var(--ink)}
+.meta{font-size:.9rem;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.c-K{background:var(--k)} .c-Mx{background:var(--mx)} .c-Med{background:var(--med)} .c-Am{background:var(--am)}
+.nut{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:.92rem}
+.nut b{font-weight:700}
+.swap{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.88rem}
+select{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.tablewrap{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{padding:11px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:.82rem;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:14px}
+th:last-child,td:last-child{padding-right:14px}
+td button{background:none;border:0;padding:0;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;color:var(--ink);text-align:left}
+tfoot td{font-weight:700}
+tfoot tr:last-child td{border-bottom:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.stepper{display:flex;align-items:center;gap:14px;margin-top:8px}
+.stepper button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.3rem;line-height:1;cursor:pointer}
+.stepper b{font-size:1.2rem;min-width:2ch;text-align:center}
+.ing{list-style:none;padding:0;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.ing li{padding:10px 14px;border-bottom:1px solid var(--line)}
+.ing li:last-child{border-bottom:0}
+.ing .q{font-weight:700}
+.steps{padding-left:24px;margin:0}
+.steps li{margin-bottom:12px;padding-left:4px}
+.note{margin-top:28px;font-size:.88rem}
+.aisle h3{font-size:.95rem;margin:24px 0 8px}
+.aisle ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.aisle li{border-bottom:1px solid var(--line)}
+.aisle li:last-child{border-bottom:0}
+label.check{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--ink);font-size:1rem;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--done);margin:0}
+.check.got span{text-decoration:line-through;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);margin-top:16px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:7px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
-<main id="app"><p class="muted">Loading your challenges…</p></main>
+<main id="app"><p class="muted">Loading…</p></main>
 <script>
 const KEY = 'challenges-v1';
+const MKEY = 'meals-v1';
 let challenges = [];
 let view = 'list';
-let canSave = true;
 let notice = '';
 let confirmDelete = false;
+let tab = 'challenges';
 const app = document.getElementById('app');
 
 const pad = n => String(n).padStart(2,'0');
@@ -83,8 +149,62 @@ const today = () => fmt(new Date());
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const diff = (a,b) => Math.round((parse(b)-parse(a))/86400000);
 const dateOf = (start,i) => { const d = parse(start); d.setDate(d.getDate()+i); return d; };
-const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plural = (n,w) => n+' '+w+(n===1?'':'s');
+const num = n => Math.round(n).toLocaleString();
+
+let toast = '';
+let showHelp = false;
+let installPrompt = null;
+const ua = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const appUrl = () => new URL('./', location.href).href;
+
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => { installPrompt = null; showHelp = false; flash('Added to your home screen.'); });
+
+function flash(msg){
+  toast = msg; render();
+  clearTimeout(flash.t); flash.t = setTimeout(() => { toast = ''; render(); }, 3500);
+}
+
+function installHelp(){
+  const steps = isIOS
+    ? `<li>Tap the <strong>Share</strong> button (the square with an arrow) in Safari.</li>
+       <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+       <li>Tap <strong>Add</strong>.</li>`
+    : `<li>Open your browser menu (<strong>⋮</strong>).</li>
+       <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+       <li>Confirm to add it.</li>`;
+  return `<div class="help"><strong>To add this app to your home screen:</strong><ol>${steps}</ol></div>`;
+}
+
+async function install(){
+  if (installPrompt) {
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null;
+    return;
+  }
+  showHelp = !showHelp; render();
+}
+
+async function shareText(data, copied){
+  if (navigator.share) {
+    try { await navigator.share(data); } catch (e) {}
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(data.url ? data.url : data.text);
+    flash(copied);
+  } catch (e) {
+    flash('Sharing isn’t available in this browser.');
+  }
+}
+const shareApp = () => shareText({ title: 'Challenge Tracker', text: 'Track daily challenges and plan meals with this free app.', url: appUrl() }, 'Link copied. Paste it in a text or email to share.');
+
+/* ---------------- Challenges ---------------- */
 
 function stats(c){
   const t = diff(c.start, today());
@@ -115,6 +235,11 @@ function renderList(){
   }).join('');
   return `<h1>Challenges</h1>
     <p class="muted">Check off each day and keep your streak going.</p>
+    <div class="actions">
+      ${isInstalled() ? '' : '<button class="primary" data-install>Add to home screen</button>'}
+      <button class="ghost" data-share>Share with friends</button>
+    </div>
+    ${showHelp && !isInstalled() ? installHelp() : ''}
     ${challenges.length ? `<div class="list">${rows}</div>` :
       `<p class="empty">No challenges yet. Add your first one below.</p>`}
     <h2>New challenge</h2>
@@ -127,7 +252,7 @@ function renderList(){
       <button class="primary" type="submit">Add challenge</button>
     </form>
     <div class="backup">
-      <p class="muted">Your challenges are stored only on this device. Download a backup now and then so you don't lose them.</p>
+      <p class="muted">Your challenges and meal plan are stored only on this device. Download a backup now and then so you don't lose them.</p>
       <button class="ghost" data-export>Download backup</button>
       <label class="ghost" style="display:inline-block;color:var(--ink)">Restore backup<input type="file" accept="application/json,.json" data-import hidden></label>
     </div>`;
@@ -158,15 +283,452 @@ function renderDetail(c){
     <button class="delete" data-delete>${confirmDelete ? 'Tap again to delete for good' : 'Delete challenge'}</button>`;
 }
 
+/* ---------------- Recipes ---------------- */
+/* Each recipe serves 4 as written. p/c/f = grams protein, carbs, fat per serving.
+   Ingredient: [amount, unit, name, aisle]. Aisle codes are listed in AISLES. */
+
+const CUISINE = { K:'Korean', Mx:'Mexican', Med:'Mediterranean', Am:'American' };
+const SLOTS = ['b','l','d','s'];
+const SLOTNAME = { b:'Breakfast', l:'Lunch', d:'Dinner', s:'Snack' };
+const AISLES = [['P','Produce'],['M','Meat & seafood'],['D','Dairy & eggs'],['R','Deli & refrigerated'],['G','Bread, grains & tortillas'],['C','Canned & jarred'],['A','Asian & Latin foods'],['F','Frozen'],['S','Pantry, oils & spices']];
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYFULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+const R = {
+/* Korean */
+k1:{n:'Gyeran-bap (egg rice bowl)',c:'K',m:'b',t:15,p:17,cb:48,f:15,i:[
+  [1.5,'cup','short-grain rice','G'],[8,'','eggs','D'],[2,'tbsp','soy sauce','A'],[4,'tsp','toasted sesame oil','A'],
+  [1,'cup','kimchi','A'],[2,'pack','roasted seaweed snacks','A'],[2,'','scallions','P']],
+ st:['Cook the rice, or warm leftover rice.','Fry the eggs in a little oil until the edges are crisp and the yolks are still runny.','Spoon warm rice into bowls and top each with 2 eggs.','Drizzle with soy sauce and sesame oil, then add sliced scallions.','Serve with kimchi and seaweed. Mix it all together and wrap bites in the seaweed.']},
+k2:{n:'Dakjuk (chicken rice porridge)',c:'K',m:'b',t:45,p:30,cb:48,f:9,i:[
+  [1.25,'cup','short-grain rice','G'],[0.75,'lb','chicken breast, boneless skinless','M'],[1,'','carrots','P'],[3,'','scallions','P'],
+  [4,'clove','garlic','P'],[1,'tbsp','fresh ginger, grated','P'],[4,'tsp','toasted sesame oil','A'],[2,'tbsp','soy sauce','A']],
+ st:['Rinse the rice and soak it for 20 minutes if you have time.','Simmer the chicken with the garlic and ginger in 8 cups of water for 20 minutes. Lift out the chicken, shred it, and keep the broth.','Sauté the drained rice in the sesame oil for 2 minutes. Add 7 cups of the broth and simmer, stirring often, for 20–25 minutes until creamy.','Stir in the diced carrot and shredded chicken for the last 5 minutes.','Season with soy sauce. Top with scallions and a few drops of sesame oil.']},
+k3:{n:'Bibimbap',c:'K',m:'l',t:35,p:32,cb:62,f:20,i:[
+  [1.5,'cup','short-grain rice','G'],[0.75,'lb','beef sirloin, thinly sliced','M'],[4,'','eggs','D'],[6,'oz','baby spinach','P'],
+  [2,'cup','bean sprouts','P'],[2,'','carrots','P'],[1,'','zucchini','P'],[4,'tbsp','gochujang (Korean chili paste)','A'],
+  [3,'tbsp','soy sauce','A'],[2,'tbsp','toasted sesame oil','A'],[1,'tbsp','honey','S'],[4,'clove','garlic','P'],[1,'tbsp','sesame seeds','S']],
+ st:['Cook the rice.','Marinate the beef with 2 tbsp soy sauce, the honey, half the garlic and 1 tsp sesame oil for 15 minutes.','Blanch the spinach and bean sprouts for 1 minute each. Squeeze them dry and season each with sesame oil, salt and the rest of the garlic.','Sauté the carrot and zucchini (cut into matchsticks) separately until just tender. Then stir-fry the beef for 3–4 minutes.','Fry the eggs sunny side up.','Arrange rice, vegetables and beef in bowls. Top with an egg, gochujang loosened with a little sesame oil and water, and sesame seeds.']},
+k4:{n:'Tuna kimbap',c:'K',m:'l',t:40,p:26,cb:65,f:16,i:[
+  [1.75,'cup','short-grain rice','G'],[8,'sheet','nori (roasted seaweed)','A'],[2,'can','tuna (5 oz)','C'],[3,'tbsp','mayonnaise','S'],
+  [4,'strip','pickled radish (danmuji)','A'],[4,'','eggs','D'],[6,'oz','baby spinach','P'],[2,'','carrots','P'],[1,'','cucumbers','P'],
+  [1,'tbsp','toasted sesame oil','A'],[1,'tbsp','sesame seeds','S']],
+ st:['Cook the rice and season it while warm with sesame oil, sesame seeds and a pinch of salt.','Mix the tuna with the mayonnaise.','Beat the eggs with a pinch of salt, cook as a thin omelet, and slice into strips. Blanch the spinach and squeeze it dry. Cut the carrot, cucumber and radish into long sticks and sauté the carrot for 1 minute.','Lay a nori sheet shiny side down. Spread a thin layer of rice over two-thirds of it, line up the fillings, and roll tightly.','Brush the roll with sesame oil and slice into ½-inch rounds with a wet knife.']},
+k5:{n:'Beef bulgogi with rice and lettuce wraps',c:'K',m:'d',t:40,p:38,cb:60,f:22,i:[
+  [1.25,'lb','beef sirloin, thinly sliced','M'],[1,'','Asian pears','P'],[1,'','yellow onions','P'],[4,'','scallions','P'],
+  [6,'clove','garlic','P'],[1,'tbsp','fresh ginger, grated','P'],[5,'tbsp','soy sauce','A'],[2,'tbsp','honey','S'],
+  [2,'tbsp','toasted sesame oil','A'],[1.5,'cup','short-grain rice','G'],[1,'head','red leaf lettuce','P'],[1,'cup','kimchi','A'],[1,'tbsp','sesame seeds','S']],
+ st:['Grate the pear, garlic and ginger. Mix with the soy sauce, honey, sesame oil and black pepper.','Toss the beef and sliced onion in the marinade. Let it sit at least 30 minutes, or overnight.','Cook the rice.','Sear the beef in batches in a very hot pan for 2–3 minutes until caramelized.','Top with scallions and sesame seeds. Serve with rice, lettuce leaves for wrapping, and kimchi.']},
+k6:{n:'Dakgalbi (spicy chicken stir-fry)',c:'K',m:'d',t:35,p:36,cb:66,f:14,i:[
+  [1.5,'lb','chicken thighs, boneless skinless','M'],[0.5,'head','green cabbage','P'],[1,'','sweet potatoes','P'],[1,'','yellow onions','P'],
+  [4,'','scallions','P'],[3,'tbsp','gochujang (Korean chili paste)','A'],[1,'tbsp','gochugaru (Korean chili flakes)','A'],
+  [3,'tbsp','soy sauce','A'],[1,'tbsp','honey','S'],[5,'clove','garlic','P'],[1,'tbsp','fresh ginger, grated','P'],
+  [1,'tbsp','toasted sesame oil','A'],[1.5,'cup','short-grain rice','G']],
+ st:['Mix the gochujang, gochugaru, soy sauce, honey, garlic, ginger and sesame oil. Toss with bite-size chicken pieces and let sit 15 minutes.','Cook the rice.','Heat 1 tbsp oil in a large pan. Add the chicken, thin sweet potato slices, cabbage and onion.','Cook over medium-high heat, stirring, for 12–15 minutes until the chicken is cooked through and the sweet potato is tender. Add a splash of water if it sticks.','Finish with scallions and serve with rice.']},
+k7:{n:'Kimchi jjigae with pork and tofu',c:'K',m:'d',t:35,p:30,cb:55,f:20,i:[
+  [2,'cup','kimchi','A'],[0.5,'lb','pork shoulder','M'],[1,'pack','firm tofu (14 oz)','A'],[1,'','yellow onions','P'],[3,'','scallions','P'],
+  [3,'clove','garlic','P'],[1,'tbsp','gochugaru (Korean chili flakes)','A'],[1,'tbsp','gochujang (Korean chili paste)','A'],
+  [1,'tbsp','soy sauce','A'],[1,'tsp','toasted sesame oil','A'],[1.5,'cup','short-grain rice','G']],
+ st:['Sauté thinly sliced pork in the sesame oil for 3 minutes. Add the kimchi and sliced onion and cook 5 minutes.','Add the garlic, gochugaru, gochujang, soy sauce, 4 cups of water and a splash of kimchi juice. Simmer 20 minutes.','Meanwhile, cook the rice.','Add sliced tofu and simmer 5 minutes more.','Top with scallions and serve bubbling hot with rice.']},
+k8:{n:'Roasted sweet potatoes (goguma)',c:'K',m:'s',t:50,p:2,cb:26,f:0,i:[[4,'','sweet potatoes','P']],
+ st:['Heat the oven to 425°F.','Scrub the sweet potatoes and prick each a few times with a fork.','Roast on a lined tray for 40–50 minutes, until soft and syrupy.','Eat warm or chilled. They keep 4 days in the fridge.']},
+
+/* Mexican */
+m1:{n:'Huevos rancheros',c:'Mx',m:'b',t:20,p:24,cb:40,f:18,i:[
+  [8,'','eggs','D'],[8,'','corn tortillas','G'],[1,'can','black beans (15 oz)','C'],[1.5,'cup','salsa (jarred)','C'],
+  [0.5,'cup','queso fresco, crumbled','D'],[1,'','avocados','P'],[0.5,'bunch','cilantro','P'],[1,'','limes','P'],[1,'tsp','ground cumin','S']],
+ st:['Warm the beans with the cumin and mash them lightly.','Warm the tortillas in a dry skillet until soft.','Fry the eggs in a little oil. Heat the salsa in a small pan.','On each plate: 2 tortillas, beans, 2 eggs, salsa, queso fresco, avocado and cilantro, with lime on the side.']},
+m2:{n:'Chilaquiles verdes with eggs',c:'Mx',m:'b',t:30,p:16,cb:45,f:20,i:[
+  [12,'','corn tortillas','G'],[2,'cup','salsa verde (jarred)','C'],[4,'','eggs','D'],[0.5,'cup','queso fresco, crumbled','D'],
+  [0.25,'cup','Mexican crema or sour cream','D'],[0.5,'','red onions','P'],[0.5,'bunch','cilantro','P'],[2,'tbsp','vegetable oil','S']],
+ st:['Heat the oven to 400°F. Cut the tortillas into wedges, toss with the oil and a pinch of salt, and bake 12–15 minutes until crisp.','Warm the salsa verde with ½ cup water in a large skillet. Add the chips and toss 1–2 minutes so they soften slightly.','Fry the eggs.','Top with queso fresco, crema, thinly sliced onion, cilantro and an egg.']},
+m3:{n:'Chicken tinga tostadas',c:'Mx',m:'l',t:35,p:40,cb:38,f:16,i:[
+  [1.25,'lb','chicken breast, boneless skinless','M'],[1,'can','fire-roasted diced tomatoes (14.5 oz)','C'],[0.5,'can','chipotles in adobo (7 oz)','C'],
+  [1,'','yellow onions','P'],[3,'clove','garlic','P'],[8,'','tostada shells','G'],[1,'can','refried beans (16 oz)','C'],
+  [0.5,'head','romaine lettuce','P'],[0.5,'cup','queso fresco, crumbled','D'],[1,'','avocados','P'],[0.25,'cup','Mexican crema or sour cream','D']],
+ st:['Simmer the chicken in salted water 15–18 minutes until cooked through. Shred it.','Sauté the sliced onion and garlic in 1 tbsp oil until soft.','Blend the tomatoes with 2 chipotles and a spoonful of adobo sauce. Add to the onions and simmer 5 minutes.','Stir in the chicken and simmer 5 minutes more.','Spread tostadas with warm refried beans. Top with tinga, shredded lettuce, queso fresco, avocado and crema.']},
+m4:{n:'Chicken burrito bowls',c:'Mx',m:'l',t:35,p:40,cb:60,f:15,i:[
+  [1.25,'lb','chicken breast, boneless skinless','M'],[1,'cup','long-grain white rice','G'],[1,'can','black beans (15 oz)','C'],
+  [1,'cup','frozen corn','F'],[1,'cup','salsa (jarred)','C'],[1,'','avocados','P'],[2,'','limes','P'],[0.5,'bunch','cilantro','P'],
+  [0.5,'head','romaine lettuce','P'],[2,'tsp','chili powder','S'],[1,'tsp','ground cumin','S'],[1,'tbsp','olive oil','S']],
+ st:['Rub the chicken with chili powder, cumin, salt and oil. Sear or grill 5–6 minutes per side until it reaches 165°F. Rest, then slice.','Cook the rice and stir in the juice of 1 lime and chopped cilantro.','Warm the beans and corn together.','Build bowls: rice, beans and corn, chopped romaine, chicken, salsa and avocado, with lime wedges.']},
+m5:{n:'Carne asada tacos',c:'Mx',m:'d',t:40,p:42,cb:52,f:21,i:[
+  [1.25,'lb','flank steak','M'],[3,'','limes','P'],[1,'','oranges','P'],[4,'clove','garlic','P'],[0.5,'bunch','cilantro','P'],
+  [1,'tsp','ground cumin','S'],[1,'tsp','chili powder','S'],[2,'tbsp','olive oil','S'],[12,'','corn tortillas','G'],
+  [1,'can','black beans (15 oz)','C'],[3,'','Roma tomatoes','P'],[1,'','white onions','P'],[1,'','jalapeños','P'],[1,'','avocados','P']],
+ st:['Marinate the steak in the juice of 2 limes and the orange, plus the garlic, cumin, chili powder, oil and salt, for 30 minutes to overnight.','For pico de gallo, dice the tomatoes, half the onion, the jalapeño and cilantro. Season with lime juice and salt.','Grill or sear the steak over high heat 4–5 minutes per side. Rest 5 minutes, then slice thinly against the grain.','Warm the tortillas and beans.','Serve tacos with pico, avocado, and the rest of the onion and cilantro, with beans on the side.']},
+m6:{n:'Pozole rojo',c:'Mx',m:'d',t:80,p:32,cb:42,f:22,i:[
+  [1.5,'lb','pork shoulder','M'],[1,'can','white hominy (25 oz)','C'],[4,'','dried guajillo chiles','A'],[2,'','dried ancho chiles','A'],
+  [1,'','white onions','P'],[5,'clove','garlic','P'],[2,'tsp','dried oregano','S'],[4,'cup','low-sodium chicken broth','C'],
+  [0.25,'head','green cabbage','P'],[6,'','radishes','P'],[2,'','limes','P'],[4,'','tostada shells','G']],
+ st:['Simmer cubed pork with half the onion, 3 garlic cloves, salt, the broth and 4 cups of water, covered, about 1 hour until tender.','Meanwhile, stem and seed the chiles and toast them 30 seconds per side. Soak in hot water 15 minutes.','Blend the chiles with the remaining garlic, 1 tsp oregano and 1 cup of the soaking liquid. Strain into the pot.','Add the drained hominy and simmer 15 minutes. Season with salt.','Serve with shredded cabbage, sliced radishes, diced onion, oregano and lime, with tostadas on the side.']},
+m7:{n:'Sheet-pan chicken fajitas',c:'Mx',m:'d',t:35,p:44,cb:45,f:20,i:[
+  [1.5,'lb','chicken breast, boneless skinless','M'],[3,'','bell peppers','P'],[1,'','yellow onions','P'],[2,'tbsp','olive oil','S'],
+  [2,'tsp','chili powder','S'],[1,'tsp','ground cumin','S'],[1,'tsp','smoked paprika','S'],[1,'tsp','garlic powder','S'],
+  [8,'','flour tortillas (6-inch)','G'],[2,'','limes','P'],[0.5,'cup','plain Greek yogurt (2%)','D'],[1,'','avocados','P'],[0.5,'cup','salsa (jarred)','C']],
+ st:['Heat the oven to 425°F.','Toss sliced chicken, peppers and onion with the oil, spices and salt on a large sheet pan.','Roast 20–22 minutes, tossing halfway, until the chicken is cooked through and the edges char.','Squeeze a lime over the pan. Warm the tortillas and serve with Greek yogurt, avocado and salsa.']},
+m8:{n:'Jícama with lime, Tajín and pepitas',c:'Mx',m:'s',t:10,p:4,cb:13,f:5,i:[
+  [1,'','jícamas','P'],[2,'','limes','P'],[2,'tsp','Tajín seasoning','S'],[0.25,'cup','pepitas (pumpkin seeds)','S']],
+ st:['Peel the jícama and cut it into sticks.','Squeeze lime over the sticks and sprinkle with Tajín.','Serve with a small handful of pepitas.']},
+
+/* Mediterranean */
+e1:{n:'Greek yogurt berry bowl',c:'Med',m:'b',t:5,p:25,cb:41,f:14,i:[
+  [4,'cup','plain Greek yogurt (2%)','D'],[3,'cup','mixed berries','P'],[4,'tbsp','honey','S'],[0.5,'cup','walnuts','S'],[1,'tsp','ground cinnamon','S']],
+ st:['Spoon the yogurt into bowls.','Top with berries and chopped walnuts.','Drizzle with honey and add a pinch of cinnamon.']},
+e2:{n:'Shakshuka with pita',c:'Med',m:'b',t:30,p:21,cb:36,f:20,i:[
+  [1,'can','crushed tomatoes (28 oz)','C'],[1,'','bell peppers','P'],[1,'','yellow onions','P'],[3,'clove','garlic','P'],[8,'','eggs','D'],
+  [0.5,'cup','feta cheese, crumbled','D'],[2,'tbsp','olive oil','S'],[1,'tsp','ground cumin','S'],[1,'tsp','smoked paprika','S'],
+  [0.5,'bunch','flat-leaf parsley','P'],[2,'','whole-wheat pita','G']],
+ st:['Sauté the sliced onion and pepper in the olive oil 6–8 minutes until soft. Add the garlic, cumin and paprika for 1 minute.','Add the crushed tomatoes and a pinch of salt. Simmer 10 minutes until thick.','Make 8 wells in the sauce and crack in the eggs. Cover and cook 6–8 minutes until the whites are set.','Top with feta and parsley. Serve with warm pita for dipping.']},
+e3:{n:'Chicken shawarma pitas with tzatziki',c:'Med',m:'l',t:40,p:46,cb:41,f:19,i:[
+  [1.5,'lb','chicken thighs, boneless skinless','M'],[2,'tbsp','olive oil','S'],[2,'','lemons','P'],[4,'clove','garlic','P'],
+  [2,'tsp','ground cumin','S'],[2,'tsp','smoked paprika','S'],[1,'tsp','ground turmeric','S'],[0.5,'tsp','ground cinnamon','S'],
+  [4,'','whole-wheat pita','G'],[1,'cup','plain Greek yogurt (2%)','D'],[1,'','cucumbers','P'],[2,'','Roma tomatoes','P'],
+  [0.25,'','red onions','P'],[0.5,'head','romaine lettuce','P']],
+ st:['Toss the chicken with the oil, juice of 1 lemon, 2 garlic cloves, the spices and salt. Let sit 15 minutes, or overnight.','Roast at 425°F on a sheet pan for 20–25 minutes, or sear in a skillet, until charred and cooked through. Slice.','For tzatziki, grate half the cucumber and squeeze it dry. Stir into the yogurt with the other 2 garlic cloves (grated), the juice of half a lemon, and salt.','Warm the pitas and fill with chicken, lettuce, tomato, red onion, the rest of the cucumber, and tzatziki.']},
+e4:{n:'Greek lentil soup (fakes)',c:'Med',m:'l',t:50,p:25,cb:72,f:12,i:[
+  [1.5,'cup','brown lentils (dry)','S'],[1,'','yellow onions','P'],[2,'','carrots','P'],[2,'stalk','celery','P'],[4,'clove','garlic','P'],
+  [1,'can','diced tomatoes (14.5 oz)','C'],[2,'','bay leaves','S'],[1,'tsp','dried oregano','S'],[2,'tbsp','olive oil','S'],
+  [6,'cup','low-sodium vegetable broth','C'],[2,'tbsp','red wine vinegar','S'],[0.5,'cup','feta cheese, crumbled','D'],[2,'','whole-wheat pita','G']],
+ st:['Sauté the diced onion, carrot and celery in the olive oil for 6 minutes. Add the garlic and oregano for 1 minute.','Add the rinsed lentils, tomatoes, bay leaves and broth.','Simmer, partly covered, 35–40 minutes until the lentils are soft.','Season with salt, pepper and the vinegar.','Serve topped with feta, with half a pita each.']},
+e5:{n:'Lemon herb salmon, potatoes and Greek salad',c:'Med',m:'d',t:40,p:40,cb:40,f:30,i:[
+  [1.5,'lb','salmon fillets','M'],[1.5,'lb','baby potatoes','P'],[2,'','lemons','P'],[4,'clove','garlic','P'],[3,'tbsp','olive oil','S'],
+  [1,'tsp','dried oregano','S'],[0.5,'bunch','flat-leaf parsley','P'],[1,'','cucumbers','P'],[1.5,'cup','cherry tomatoes','P'],
+  [0.25,'','red onions','P'],[0.25,'cup','Kalamata olives','C'],[0.5,'cup','feta cheese, crumbled','D']],
+ st:['Heat the oven to 425°F. Toss halved potatoes with 1 tbsp oil, salt and oregano. Roast 15 minutes.','Push the potatoes aside and add the salmon. Top with garlic, lemon slices, 1 tbsp oil, salt and pepper.','Roast 12–15 minutes more until the salmon flakes easily.','Toss cucumber, tomatoes, red onion, olives and feta with the remaining oil and the juice of half a lemon.','Scatter parsley over the pan and serve with the salad.']},
+e6:{n:'Chicken souvlaki with rice and salad',c:'Med',m:'d',t:45,p:49,cb:47,f:19,i:[
+  [1.5,'lb','chicken breast, boneless skinless','M'],[2,'','lemons','P'],[4,'clove','garlic','P'],[3,'tbsp','olive oil','S'],
+  [2,'tsp','dried oregano','S'],[1,'cup','long-grain white rice','G'],[1,'','cucumbers','P'],[1.5,'cup','cherry tomatoes','P'],
+  [0.25,'','red onions','P'],[0.25,'cup','Kalamata olives','C'],[0.5,'cup','feta cheese, crumbled','D'],[0.5,'cup','plain Greek yogurt (2%)','D']],
+ st:['Cube the chicken and marinate with the juice of 1 lemon, 2 tbsp oil, garlic, oregano, salt and pepper for 30 minutes to overnight.','Cook the rice with a squeeze of lemon.','Thread the chicken on skewers (or leave loose) and grill or broil 10–12 minutes, turning, until cooked through.','Toss cucumber, tomatoes, onion, olives and feta with the remaining oil and lemon.','Serve the chicken over rice with the salad and a spoonful of yogurt mixed with lemon and garlic.']},
+e7:{n:'Turkey kofta with hummus and couscous',c:'Med',m:'d',t:35,p:38,cb:50,f:20,i:[
+  [1.25,'lb','ground turkey (93% lean)','M'],[0.5,'','yellow onions','P'],[3,'clove','garlic','P'],[0.5,'bunch','flat-leaf parsley','P'],
+  [2,'tsp','ground cumin','S'],[1,'tsp','smoked paprika','S'],[0.5,'tsp','ground cinnamon','S'],[1,'cup','whole-wheat couscous','G'],
+  [1,'cup','hummus','R'],[1,'','cucumbers','P'],[1.5,'cup','cherry tomatoes','P'],[1,'','lemons','P'],[1,'tbsp','olive oil','S']],
+ st:['Mix the turkey with the grated onion, garlic, half the parsley, the spices and 1 tsp salt. Shape into 12 small logs.','Sear in a lightly oiled skillet 4–5 minutes per side, or broil, until they reach 165°F.','Pour 1¼ cups boiling water over the couscous with a pinch of salt. Cover 5 minutes, then fluff.','Toss diced cucumber and tomatoes with lemon juice, olive oil, the rest of the parsley and salt.','Serve kofta with couscous, salad and ¼ cup hummus each.']},
+e8:{n:'Hummus, veggies and pita',c:'Med',m:'s',t:10,p:7,cb:29,f:7,i:[
+  [1,'cup','hummus','R'],[2,'','whole-wheat pita','G'],[2,'','carrots','P'],[1,'','cucumbers','P'],[1,'','bell peppers','P']],
+ st:['Cut the carrots, cucumber and pepper into sticks.','Cut the pita into wedges and toast them if you like.','Serve with ¼ cup hummus per person.']},
+
+/* American */
+a1:{n:'Peanut butter banana overnight oats',c:'Am',m:'b',t:5,p:17,cb:58,f:19,i:[
+  [2,'cup','old-fashioned rolled oats','G'],[3,'cup','milk (2%)','D'],[4,'tbsp','peanut butter','S'],[2,'','bananas','P'],
+  [4,'tbsp','chia seeds','S'],[1,'tsp','ground cinnamon','S']],
+ st:['In 4 jars, combine ½ cup oats, ¾ cup milk, 1 tbsp chia seeds and a pinch of cinnamon each. Stir.','Swirl 1 tbsp peanut butter into each jar.','Cover and refrigerate overnight. They keep 4 days.','In the morning, top with sliced banana.']},
+a2:{n:'Veggie egg scramble with toast',c:'Am',m:'b',t:15,p:20,cb:24,f:19,i:[
+  [8,'','eggs','D'],[1,'','bell peppers','P'],[3,'oz','baby spinach','P'],[0.5,'cup','cheddar cheese, shredded','D'],
+  [4,'slice','whole-wheat bread','G'],[2,'','oranges','P'],[1,'tbsp','butter','D']],
+ st:['Sauté the diced pepper in the butter for 3 minutes. Add the spinach and cook until wilted.','Pour in the beaten eggs with salt and pepper. Stir gently over low heat until just set, then fold in the cheddar.','Serve with whole-wheat toast and orange segments.']},
+a3:{n:'Turkey avocado club wraps',c:'Am',m:'l',t:15,p:27,cb:39,f:20,i:[
+  [4,'','whole-wheat tortillas (10-inch)','G'],[0.75,'lb','sliced deli turkey','R'],[4,'slice','turkey bacon','M'],[1,'','avocados','P'],
+  [2,'','Roma tomatoes','P'],[0.5,'head','romaine lettuce','P'],[2,'tbsp','mayonnaise','S']],
+ st:['Cook the turkey bacon until crisp.','Spread each tortilla with a little mayonnaise and mashed avocado.','Layer turkey, bacon, lettuce and sliced tomato.','Roll tightly, tuck in the ends, and cut in half.']},
+a4:{n:'Chicken Cobb salad',c:'Am',m:'l',t:30,p:47,cb:12,f:33,i:[
+  [1.25,'lb','chicken breast, boneless skinless','M'],[4,'','eggs','D'],[6,'slice','turkey bacon','M'],[1,'head','romaine lettuce','P'],
+  [1.5,'cup','cherry tomatoes','P'],[1,'','avocados','P'],[0.5,'cup','blue cheese, crumbled','D'],[3,'tbsp','olive oil','S'],
+  [1.5,'tbsp','red wine vinegar','S'],[1,'tsp','Dijon mustard','S']],
+ st:['Season the chicken and sear 5–6 minutes per side until it reaches 165°F. Rest and slice.','Hard-boil the eggs for 10 minutes, cool in ice water, then peel and quarter.','Cook the turkey bacon until crisp and crumble it.','Whisk the oil, vinegar, mustard, salt and pepper.','Arrange romaine with rows of chicken, egg, bacon, tomato, avocado and blue cheese. Drizzle with dressing.']},
+a5:{n:'Turkey and bean chili',c:'Am',m:'d',t:45,p:49,cb:48,f:18,i:[
+  [1.25,'lb','ground turkey (93% lean)','M'],[1,'','yellow onions','P'],[1,'','bell peppers','P'],[3,'clove','garlic','P'],
+  [1,'can','kidney beans (15 oz)','C'],[1,'can','black beans (15 oz)','C'],[1,'can','crushed tomatoes (28 oz)','C'],
+  [6,'tsp','chili powder','S'],[2,'tsp','ground cumin','S'],[1,'tsp','smoked paprika','S'],[1,'tbsp','olive oil','S'],
+  [0.5,'cup','cheddar cheese, shredded','D'],[0.5,'cup','plain Greek yogurt (2%)','D'],[2,'','scallions','P']],
+ st:['Brown the turkey in the oil with the diced onion and pepper for 8 minutes, breaking it up.','Add the garlic and spices and cook 1 minute.','Stir in the tomatoes, drained beans and 1 cup of water. Simmer 25–30 minutes and season with salt.','Top with cheddar, a spoonful of Greek yogurt and scallions.']},
+a6:{n:'Sheet-pan BBQ chicken with sweet potatoes',c:'Am',m:'d',t:40,p:44,cb:51,f:11,i:[
+  [1.5,'lb','chicken breast, boneless skinless','M'],[2,'','sweet potatoes','P'],[1,'lb','green beans','P'],[0.5,'cup','barbecue sauce','S'],
+  [2,'tbsp','olive oil','S'],[1,'tsp','smoked paprika','S'],[1,'tsp','garlic powder','S']],
+ st:['Heat the oven to 425°F. Toss cubed sweet potatoes with 1 tbsp oil, the paprika and salt. Roast 15 minutes.','Add the chicken (seasoned with garlic powder, salt and pepper) and the green beans tossed with the remaining oil. Roast 15 minutes.','Brush the chicken with barbecue sauce and roast 5–8 minutes more until it reaches 165°F.','Serve with extra sauce on the side.']},
+a7:{n:'Burgers with oven fries and salad',c:'Am',m:'d',t:45,p:38,cb:66,f:24,i:[
+  [1.25,'lb','lean ground beef (90%)','M'],[4,'','whole-wheat burger buns','G'],[1.5,'lb','russet potatoes','P'],[2,'tbsp','olive oil','S'],
+  [1,'tsp','smoked paprika','S'],[1,'','Roma tomatoes','P'],[0.5,'','red onions','P'],[5,'oz','mixed salad greens','P'],
+  [1,'','cucumbers','P'],[1,'tbsp','balsamic vinegar','S']],
+ st:['Heat the oven to 450°F. Cut the potatoes into wedges, toss with 1 tbsp oil, salt and paprika, and bake 30–35 minutes, flipping once.','Shape the beef into 4 patties and season well with salt and pepper.','Grill or sear 4 minutes per side until they reach 160°F.','Toast the buns and build burgers with a few greens, tomato and onion.','Toss the rest of the greens and the cucumber with the remaining oil and balsamic. Serve on the side.']},
+a8:{n:'Apple slices with peanut butter',c:'Am',m:'s',t:5,p:4,cb:28,f:8,i:[[4,'','apples','P'],[4,'tbsp','peanut butter','S']],
+ st:['Slice the apples.','Serve each with 1 tbsp peanut butter for dipping, plus a sprinkle of cinnamon if you like.']}
+};
+
+const kcal = r => r.p*4 + r.cb*4 + r.f*9;
+const STARTER = [
+  ['k1','k3','k5','k8'],['m1','m3','m5','m8'],['e1','e3','e5','e8'],['a1','a3','a5','a8'],
+  ['k2','k4','k6','k8'],['m2','m4','m6','m8'],['e2','e4','e6','e8']
+];
+
+let meals = { plan: STARTER.map(d => d.slice()), servings: 5, target: 2000, checked: {}, scope: 'week' };
+const todayIdx = () => (new Date().getDay() + 6) % 7;
+let mv = { day: todayIdx(), week: false, recipe: null, rs: 5 };
+
+/* ---------------- Amounts ---------------- */
+
+const VOL = { tsp:1, tbsp:3, cup:48 };
+const WT = { oz:1, lb:16 };
+const FR = { 0:'', 0.25:'¼', 0.5:'½', 0.75:'¾' };
+
+function fq(x){
+  const r = Math.round(x*4)/4;
+  const w = Math.floor(r);
+  const m = FR[+(r-w).toFixed(2)] || '';
+  let s = w ? String(w) : '';
+  if (m) s += (s ? ' ' : '') + m;
+  return s || '0';
+}
+const up = (x, step) => Math.ceil(x/step - 1e-9) * step;
+const near = (x, step) => Math.max(step, Math.round(x/step) * step);
+
+function singular(name){
+  const i = name.indexOf(' (');
+  const head = i > -1 ? name.slice(0,i) : name;
+  const tail = i > -1 ? name.slice(i) : '';
+  let h = head;
+  if (/oes$/.test(h) || /shes$/.test(h)) h = h.slice(0,-2);
+  else if (/[^s]s$/.test(h)) h = h.slice(0,-1);
+  return h + tail;
+}
+function unitWord(u, v){
+  if (!u) return '';
+  if (v <= 1 || u === 'tsp' || u === 'tbsp' || u === 'oz' || u === 'lb') return u;
+  return u === 'bunch' ? 'bunches' : u + 's';
+}
+
+// shop = true rounds up to what you'd buy
+function amount(q, u, name, shop){
+  if (VOL[u]) {
+    const t = q * VOL[u];
+    if (t >= 12) { const v = shop ? up(t/48, .25) : near(t/48, .25); return [fq(v), unitWord('cup', v)]; }
+    if (t >= 3)  { const v = shop ? up(t/3, .5) : near(t/3, .5); return [fq(v), 'tbsp']; }
+    const v = shop ? up(t, .25) : near(t, .25); return [fq(v), 'tsp'];
+  }
+  if (WT[u]) {
+    const oz = q * WT[u];
+    if (oz >= 16) { const v = shop ? up(oz/16, .25) : near(oz/16, .25); return [fq(v), 'lb']; }
+    const v = shop ? up(oz, 1) : near(oz, 1); return [fq(v), 'oz'];
+  }
+  if (shop && name === 'garlic') { const h = up(q/10, 1); return [String(h), h > 1 ? 'heads' : 'head', ' (about ' + up(q,1) + ' cloves)']; }
+  if (shop && name === 'scallions') { const b = up(q/6, 1); return [String(b), b > 1 ? 'bunches' : 'bunch']; }
+  if (u === 'head' || u === 'bunch') { const v = shop ? up(q, .25) : near(q, .25); return [fq(v), unitWord(u, v)]; }
+  const v = shop ? up(q, 1) : near(q, .5);
+  return [fq(v), unitWord(u, v), '', v];
+}
+function line(q, u, name, shop){
+  const [n, unit, extra, v] = amount(q, u, name, shop);
+  const label = (!u && v !== undefined && v <= 1) ? singular(name) : name;
+  return { qty: n + (unit ? ' ' + unit : ''), name: label + (extra || '') };
+}
+
+/* ---------------- Meal views ---------------- */
+
+function totals(ids){
+  return ids.reduce((t, id) => { const r = R[id]; t.k += kcal(r); t.p += r.p; t.c += r.cb; t.f += r.f; return t; }, {k:0,p:0,c:0,f:0});
+}
+function dayCuisines(ids){
+  const set = [...new Set(ids.map(id => R[id].c))];
+  return set.map(c => CUISINE[c]).join(' and ');
+}
+function nutLine(r){
+  return `<p class="nut"><span><b>${num(kcal(r))}</b> cal</span><span><b>${r.p}</b> g protein</span><span><b>${r.cb}</b> g carbs</span><span><b>${r.f}</b> g fat</span></p>`;
+}
+function swapSelect(d, si){
+  const slot = SLOTS[si];
+  const cur = meals.plan[d][si];
+  const groups = Object.keys(CUISINE).map(c => {
+    const opts = Object.keys(R).filter(id => R[id].m === slot && R[id].c === c)
+      .map(id => `<option value="${id}" ${id===cur?'selected':''}>${esc(R[id].n)} (${num(kcal(R[id]))} cal)</option>`).join('');
+    return `<optgroup label="${CUISINE[c]}">${opts}</optgroup>`;
+  }).join('');
+  return `<label class="swap">Swap<select data-swap="${d},${si}" aria-label="Swap ${SLOTNAME[slot].toLowerCase()} on ${DAYFULL[d]}">${groups}</select></label>`;
+}
+
+function renderDay(d){
+  const ids = meals.plan[d];
+  const t = totals(ids);
+  const pct = Math.min(100, Math.round(t.k / meals.target * 100));
+  const diffK = meals.target - t.k;
+  const pc = x => Math.round(x / t.k * 100);
+  const cards = ids.map((id, si) => {
+    const r = R[id];
+    return `<article class="meal">
+      <span class="slot">${SLOTNAME[SLOTS[si]]}</span>
+      <button class="mealname" data-recipe="${id}">${esc(r.n)}</button>
+      <p class="meta"><span class="dot c-${r.c}"></span>${CUISINE[r.c]}, ${r.t} min</p>
+      ${nutLine(r)}
+      ${swapSelect(d, si)}
+    </article>`;
+  }).join('');
+  return `<section class="total" aria-label="${DAYFULL[d]} totals">
+      <p class="big"><b>${num(t.k)}</b>of ${num(meals.target)} cal per person</p>
+      <div class="bar"><span style="width:${pct}%"></span></div>
+      <p class="meta" style="margin-top:8px">${diffK >= 0 ? num(diffK) + ' cal under your target' : num(-diffK) + ' cal over your target'}, ${dayCuisines(ids)}</p>
+      <div class="macros">
+        <div><b>${t.p} g</b><small>protein, ${pc(t.p*4)}% of cal</small></div>
+        <div><b>${t.c} g</b><small>carbs, ${pc(t.c*4)}% of cal</small></div>
+        <div><b>${t.f} g</b><small>fat, ${pc(t.f*9)}% of cal</small></div>
+      </div>
+    </section>
+    <div class="meals">${cards}</div>`;
+}
+
+function renderWeek(){
+  let W = {k:0,p:0,c:0,f:0};
+  const rows = meals.plan.map((ids, d) => {
+    const t = totals(ids);
+    W.k += t.k; W.p += t.p; W.c += t.c; W.f += t.f;
+    const dinner = R[ids[2]];
+    return `<tr><td><button data-mday="${d}">${DAYS[d]}</button><br><span class="meta"><span class="dot c-${dinner.c}"></span>${esc(dinner.n)}</span></td>
+      <td>${num(t.k)}</td><td>${t.p}</td><td>${t.c}</td><td>${t.f}</td></tr>`;
+  }).join('');
+  const avg = x => num(x/7);
+  return `<p class="meta" style="margin-top:16px">Per person. Tap a day to see its meals.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Day and dinner</th><th>Cal</th><th>Protein g</th><th>Carbs g</th><th>Fat g</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr><td>Week total</td><td>${num(W.k)}</td><td>${num(W.p)}</td><td>${num(W.c)}</td><td>${num(W.f)}</td></tr>
+        <tr><td>Daily average</td><td>${avg(W.k)}</td><td>${avg(W.p)}</td><td>${avg(W.c)}</td><td>${avg(W.f)}</td></tr>
+      </tfoot>
+    </table></div>
+    <p class="meta" style="margin-top:10px">Your target: ${num(meals.target)} cal a day, ${num(meals.target*7)} for the week.</p>`;
+}
+
+function renderRecipe(id){
+  const r = R[id];
+  const f = mv.rs / 4;
+  const ing = r.i.map(([q,u,name]) => { const L = line(q*f, u, name, false); return `<li><span class="q">${L.qty}</span> ${esc(L.name)}</li>`; }).join('');
+  const steps = r.st.map(s => `<li>${esc(s)}</li>`).join('');
+  return `<button class="link" data-rback>Back to meal plan</button>
+    <h1>${esc(r.n)}</h1>
+    <p class="meta"><span class="dot c-${r.c}"></span>${CUISINE[r.c]} ${SLOTNAME[r.m].toLowerCase()}, about ${r.t} min</p>
+    <section class="total">
+      <p class="big"><b>${num(kcal(r))}</b>cal per serving</p>
+      <div class="macros">
+        <div><b>${r.p} g</b><small>protein</small></div>
+        <div><b>${r.cb} g</b><small>carbs</small></div>
+        <div><b>${r.f} g</b><small>fat</small></div>
+      </div>
+    </section>
+    <h2>Ingredients</h2>
+    <div class="stepper" aria-label="Servings">
+      <button data-rserv="-1" aria-label="Fewer servings">−</button>
+      <b aria-live="polite">${mv.rs}</b><span class="muted">${mv.rs === 1 ? 'serving' : 'servings'}</span>
+      <button data-rserv="1" aria-label="More servings">+</button>
+    </div>
+    <ul class="ing" style="margin-top:12px">${ing}</ul>
+    <h2>Steps</h2>
+    <ol class="steps">${steps}</ol>
+    <p class="note muted">Amounts above scale to your servings. The steps are written for 4. Nutrition is an estimate per serving, and salt, pepper and cooking water aren't listed.</p>`;
+}
+
+function renderMeals(){
+  if (mv.recipe && R[mv.recipe]) return renderRecipe(mv.recipe);
+  const chips = DAYS.map((d, i) => `<button class="chip${i===todayIdx() ? ' today' : ''}" data-mday="${i}" aria-pressed="${!mv.week && mv.day===i}" aria-label="${DAYFULL[i]}${i===todayIdx() ? ', today' : ''}">${d}</button>`).join('')
+    + `<button class="chip" data-mweek aria-pressed="${mv.week}">Week</button>`;
+  return `<h1>Meal plan</h1>
+    <p class="muted">${mv.week ? 'Your week at a glance.' : DAYFULL[mv.day] + '. Tap a meal for its recipe, or swap it for another.'}</p>
+    <div class="chips">${chips}</div>
+    ${mv.week ? renderWeek() : renderDay(mv.day)}
+    <div class="btnrow">
+      <button class="ghost" data-shuffle>Shuffle the week</button>
+      <button class="ghost" data-starter>Go back to starter plan</button>
+    </div>
+    <h2>Plan settings</h2>
+    <div class="panel">
+      <div class="two">
+        <label>People to cook for<input type="number" min="1" max="20" value="${meals.servings}" data-setting="servings" inputmode="numeric"></label>
+        <label>Daily calorie target<input type="number" min="800" max="5000" step="50" value="${meals.target}" data-setting="target" inputmode="numeric"></label>
+      </div>
+      <p class="meta">Recipes and the grocery list scale to the number of people. Calories and macros are per person.</p>
+    </div>`;
+}
+
+/* ---------------- Groceries ---------------- */
+
+function groceryItems(){
+  const days = meals.scope === 'day' ? [meals.plan[mv.day]] : meals.plan;
+  const f = meals.servings / 4;
+  const map = new Map();
+  days.forEach(ids => ids.forEach(id => R[id].i.forEach(([q,u,name,aisle]) => {
+    const fam = VOL[u] ? 'vol' : WT[u] ? 'wt' : 'n:' + u;
+    const base = VOL[u] ? q*VOL[u] : WT[u] ? q*WT[u] : q;
+    const key = name + '|' + fam;
+    const cur = map.get(key) || { key, name, aisle, fam, total: 0 };
+    cur.total += base * f;
+    map.set(key, cur);
+  })));
+  return [...map.values()].map(it => {
+    const u = it.fam === 'vol' ? 'tsp' : it.fam === 'wt' ? 'oz' : it.fam.slice(2);
+    return { ...it, ...line(it.total, u, it.name, true) };
+  });
+}
+
+function renderGroceries(){
+  const items = groceryItems();
+  const got = items.filter(i => meals.checked[i.key]).length;
+  const sections = AISLES.map(([code, label]) => {
+    const list = items.filter(i => i.aisle === code).sort((a,b) => a.name.localeCompare(b.name));
+    if (!list.length) return '';
+    const lis = list.map(i => {
+      const on = !!meals.checked[i.key];
+      return `<li><label class="check ${on?'got':''}"><input type="checkbox" data-gcheck="${esc(i.key)}" ${on?'checked':''}><span><strong>${i.qty}</strong> ${esc(i.name)}</span></label></li>`;
+    }).join('');
+    return `<section class="aisle"><h3>${label}</h3><ul>${lis}</ul></section>`;
+  }).join('');
+  return `<h1>Grocery list</h1>
+    <p class="muted">For ${meals.servings === 1 ? '1 person' : meals.servings + ' people'}, from your meal plan. Pantry items are included, so skip what you already have.</p>
+    <div class="seg" role="group" aria-label="List for">
+      <button data-scope="week" aria-pressed="${meals.scope==='week'}">Whole week</button>
+      <button data-scope="day" aria-pressed="${meals.scope==='day'}">${DAYFULL[mv.day]} only</button>
+    </div>
+    <p class="meta" style="margin-top:12px">${got} of ${items.length} items checked off</p>
+    <div class="btnrow">
+      <button class="primary" data-gshare>Share list</button>
+      <button class="ghost" data-gclear>Uncheck all</button>
+    </div>
+    ${sections}`;
+}
+
+function groceryText(){
+  const items = groceryItems();
+  const title = meals.scope === 'day' ? 'Grocery list for ' + DAYFULL[mv.day] : 'Grocery list for the week';
+  const parts = AISLES.map(([code, label]) => {
+    const list = items.filter(i => i.aisle === code && !meals.checked[i.key]).sort((a,b) => a.name.localeCompare(b.name));
+    return list.length ? label + '\n' + list.map(i => '- ' + i.qty + ' ' + i.name).join('\n') : '';
+  }).filter(Boolean);
+  return title + '\n\n' + parts.join('\n\n');
+}
+
+function shuffleWeek(){
+  meals.plan = meals.plan.map(ids => {
+    const c = R[ids[2]].c;
+    return SLOTS.map((slot, si) => {
+      const pool = Object.keys(R).filter(id => R[id].m === slot && R[id].c === c);
+      const others = pool.filter(id => id !== ids[si]);
+      const from = others.length ? others : pool;
+      return from[Math.floor(Math.random() * from.length)];
+    });
+  });
+}
+
+/* ---------------- Render & storage ---------------- */
+
+function nav(){
+  const b = (id, label) => `<button data-tab="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`;
+  return `<nav class="tabs">${b('challenges','Challenges')}${b('meals','Meals')}${b('groceries','Groceries')}</nav>`;
+}
+
 function render(){
-  const c = challenges.find(x => x.id === view);
-  if (!c) view = 'list';
-  app.innerHTML = (notice ? `<p class="banner" role="alert">${notice}</p>` : '') + (c ? renderDetail(c) : renderList());
+  let body;
+  if (tab === 'meals') body = renderMeals();
+  else if (tab === 'groceries') body = renderGroceries();
+  else {
+    const c = challenges.find(x => x.id === view);
+    if (!c) view = 'list';
+    body = c ? renderDetail(c) : renderList();
+  }
+  app.innerHTML = nav() + (notice ? `<p class="banner" role="alert">${notice}</p>` : '') + (toast ? `<p class="toast" role="status">${toast}</p>` : '') + body;
 }
 
 function save(){
   try {
     localStorage.setItem(KEY, JSON.stringify(challenges));
+    localStorage.setItem(MKEY, JSON.stringify(meals));
   } catch (e) {
     notice = 'Your latest change wasn’t saved. Your phone may be low on storage, or private browsing may be on.';
     render();
@@ -174,24 +736,56 @@ function save(){
 }
 
 function exportBackup(){
-  const blob = new Blob([JSON.stringify(challenges, null, 2)], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({ version: 2, challenges, meals }, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'challenges-backup-' + today() + '.json';
+  a.download = 'tracker-backup-' + today() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+const validChallenges = d => Array.isArray(d) && d.every(c => c && c.id && c.name && c.days && c.start && Array.isArray(c.done));
+const validPlan = p => Array.isArray(p) && p.length === 7 && p.every(d => Array.isArray(d) && d.length === 4 && d.every((id, si) => R[id] && R[id].m === SLOTS[si]));
+function loadMeals(m){
+  if (!m || typeof m !== 'object') return;
+  if (validPlan(m.plan)) meals.plan = m.plan;
+  if (m.servings >= 1 && m.servings <= 20) meals.servings = Math.round(m.servings);
+  if (m.target >= 800 && m.target <= 5000) meals.target = Math.round(m.target);
+  if (m.checked && typeof m.checked === 'object') meals.checked = m.checked;
+  if (m.scope === 'day' || m.scope === 'week') meals.scope = m.scope;
+  if (['challenges','meals','groceries'].includes(m.tab)) tab = m.tab;
+}
+
 app.addEventListener('change', async e => {
-  if (!e.target.matches('[data-import]')) return;
-  const file = e.target.files[0];
+  const el = e.target;
+  if (el.matches('[data-swap]')) {
+    const [d, si] = el.dataset.swap.split(',').map(Number);
+    if (R[el.value]) { meals.plan[d][si] = el.value; save(); render(); }
+    return;
+  }
+  if (el.matches('[data-gcheck]')) {
+    const k = el.dataset.gcheck;
+    if (el.checked) meals.checked[k] = true; else delete meals.checked[k];
+    save(); render(); return;
+  }
+  if (el.matches('[data-setting]')) {
+    const v = Number(el.value);
+    if (el.dataset.setting === 'servings') meals.servings = Math.min(20, Math.max(1, Math.round(v) || 1));
+    if (el.dataset.setting === 'target') meals.target = Math.min(5000, Math.max(800, Math.round(v) || 2000));
+    mv.rs = meals.servings;
+    save(); render(); return;
+  }
+  if (!el.matches('[data-import]')) return;
+  const file = el.files[0];
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (!Array.isArray(data) || !data.every(c => c && c.id && c.name && c.days && c.start && Array.isArray(c.done))) throw new Error('bad');
-    challenges = data; notice = ''; view = 'list'; save(); render();
+    if (validChallenges(data)) challenges = data;
+    else if (data && validChallenges(data.challenges)) { challenges = data.challenges; loadMeals(data.meals); tab = 'challenges'; }
+    else throw new Error('bad');
+    notice = ''; view = 'list'; save(); render();
   } catch (err) {
-    notice = 'That file isn’t a challenge backup. Choose a file you saved with Download backup.';
+    notice = 'That file isn’t a backup from this app. Choose a file you saved with Download backup.';
     render();
   }
 });
@@ -199,17 +793,38 @@ app.addEventListener('change', async e => {
 app.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
-  if ('export' in t.dataset) { exportBackup(); return; }
-  if (t.dataset.open) { view = t.dataset.open; confirmDelete = false; render(); window.scrollTo(0,0); return; }
-  if ('back' in t.dataset) { view = 'list'; confirmDelete = false; render(); return; }
+  const ds = t.dataset;
+  if (ds.tab) { tab = ds.tab; meals.tab = tab; mv.recipe = null; confirmDelete = false; save(); render(); window.scrollTo(0,0); return; }
+  if ('export' in ds) { exportBackup(); return; }
+  if ('install' in ds) { install(); return; }
+  if ('share' in ds) { shareApp(); return; }
+
+  // Meals
+  if (ds.mday !== undefined) { mv.day = Number(ds.mday); mv.week = false; render(); return; }
+  if ('mweek' in ds) { mv.week = true; render(); return; }
+  if (ds.recipe) { mv.recipe = ds.recipe; mv.rs = meals.servings; render(); window.scrollTo(0,0); return; }
+  if ('rback' in ds) { mv.recipe = null; render(); return; }
+  if (ds.rserv) { mv.rs = Math.min(20, Math.max(1, mv.rs + Number(ds.rserv))); render(); return; }
+  if ('shuffle' in ds) { shuffleWeek(); save(); flash('New meals picked. Each day keeps its cuisine.'); return; }
+  if ('starter' in ds) { meals.plan = STARTER.map(d => d.slice()); save(); flash('Starter plan restored.'); return; }
+
+  // Groceries
+  if (ds.scope) { meals.scope = ds.scope; save(); render(); return; }
+  if ('gclear' in ds) { meals.checked = {}; save(); render(); return; }
+  if ('gshare' in ds) { shareText({ title: 'Grocery list', text: groceryText() }, 'Grocery list copied. Paste it in a text or note.'); return; }
+
+  // Challenges
+  if (tab !== 'challenges') return;
+  if (ds.open) { view = ds.open; confirmDelete = false; render(); window.scrollTo(0,0); return; }
+  if ('back' in ds) { view = 'list'; confirmDelete = false; render(); return; }
   const c = challenges.find(x => x.id === view);
   if (!c) return;
-  if (t.dataset.day !== undefined) {
-    const i = Number(t.dataset.day);
+  if (ds.day !== undefined) {
+    const i = Number(ds.day);
     c.done = c.done.includes(i) ? c.done.filter(x => x !== i) : [...c.done, i];
     confirmDelete = false; render(); save(); return;
   }
-  if ('delete' in t.dataset) {
+  if ('delete' in ds) {
     if (!confirmDelete) { confirmDelete = true; render(); return; }
     challenges = challenges.filter(x => x.id !== c.id);
     view = 'list'; confirmDelete = false; render(); save();
@@ -218,6 +833,7 @@ app.addEventListener('click', e => {
 
 app.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id !== 'new') return;
   const f = new FormData(e.target);
   const name = String(f.get('name')).trim();
   const days = Math.min(365, Math.max(1, parseInt(f.get('days'),10) || 30));
@@ -235,6 +851,8 @@ app.addEventListener('submit', e => {
   } catch (e) {
     notice = 'Your saved challenges couldn’t be read. Restore a backup to get them back.';
   }
+  try { loadMeals(JSON.parse(localStorage.getItem(MKEY) || 'null')); } catch (e) {}
+  mv.rs = meals.servings;
   render();
 })();
 
